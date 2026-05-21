@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+#greeting,
+#clock,
+#date {
+    text-shadow: 0 2px 24px rgba(0,0,0,0.65);
+}
+
+body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+
+    font-family: 'Inter', sans-serif;
+
+    color: white;
+    background: black;
+}
+
+body.light-ui {
+    color: rgba(0,0,0,0.88);
+}
+
+body.light-ui #greeting,
+body.light-ui #clock,
+body.light-ui #date {
+    text-shadow: 0 2px 24px rgba(255,255,255,0.75);
+}
+
+body.light-ui #date {
+    color: rgba(0,0,0,0.65);
+}
+
+body.light-ui #widgetArea {
+    color: rgba(0,0,0,0.82);
+}
+
+body.sleep-mode {
+    color: white;
+}
+
+body.sleep-mode #scrim,
+body.sleep-mode .background,
+body.sleep-mode #greeting,
+body.sleep-mode #clock,
+body.sleep-mode #date,
+body.sleep-mode #widgetArea,
+body.sleep-mode #weatherWidget {
+    opacity: 0;
+}
+
+#scrim {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45));
+    z-index: 1;
+
+    transition: opacity 1.8s ease;
+}
+
+.background {
+    position: fixed;
+    inset: 0;
+
+    background-size: cover;
+    background-position: center;
+
+    opacity: 0;
+
+    transition: opacity 2.0s ease-in-out;
+}
+
+.background.visible {
+    opacity: 1;
+}
+
+#greeting {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+
+    transform:
+        translate3d(-50%, -50%, 0)
+        scale(1);
+
+    transform-origin: center;
+
+    font-size: 5rem;
+    font-weight: 300;
+    letter-spacing: -0.07em;
+
+    opacity: 0;
+
+    will-change: transform, opacity;
+    contain: paint;
+    isolation: isolate;
+
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+
+    transition:
+        opacity 1.2s ease,
+        transform 6.5s cubic-bezier(.16,1,.3,1),
+        color 0.8s ease,
+        text-shadow 0.8s ease;
+
+    text-shadow:
+        0 4px 16px rgba(0,0,0,0.35);
+}
+
+#greeting.no-transition {
+    transition: none !important;
+}
+
+#greeting.visible {
+    opacity: 1;
+}
+
+#greeting.docked {
+    transform-origin: left top;
+    transform:
+        translate3d(
+            calc(-50vw + 20px),
+            calc(-50vh + 47px),
+            0
+        )
+        scale(0.34);
+}
+
+#clock {
+    position: fixed;
+    right: 48px;
+    top: 38px;
+
+    font-size: 3.8rem;
+    font-weight: 300;
+    letter-spacing: -0.06em;
+
+    opacity: 0;
+
+    transition:
+        opacity 1.5s ease,
+        color 0.8s ease,
+        text-shadow 0.8s ease;
+
+    text-shadow:
+        0 8px 30px rgba(0,0,0,0.45);
+}
+
+#clock.visible {
+    opacity: 1;
+}
+
+#date {
+    position: fixed;
+    right: 52px;
+    top: 104px;
+
+    font-size: 1rem;
+    font-weight: 400;
+    opacity: 0;
+
+    letter-spacing: -0.02em;
+
+    text-align: right;
+
+    transition: opacity 1.5s ease;
+
+    color: rgba(255,255,255,0.72);
+}
+
+#date.visible {
+    opacity: 0.8;
+}
+
+#widgetArea {
+    position: fixed;
+
+    left: 50%;
+    top: 54%;
+
+    transform: translate(-50%, -50%);
+
+    opacity: 0;
+
+    transition:
+        opacity 1.8s ease,
+        color 0.8s ease;
+
+    text-align: center;
+
+    font-size: 1.2rem;
+    font-weight: 400;
+
+    letter-spacing: -0.02em;
+
+    color: rgba(255,255,255,0.88);
+}
+
+#widgetArea.visible {
+    opacity: 0.9;
+}
+
+#weatherWidget {
+    position: fixed;
+    left: 42px;
+    bottom: 38px;
+    z-index: 3;
+
+    opacity: 0;
+
+    transition:
+        opacity 1.2s ease,
+        color 0.8s ease,
+        text-shadow 0.8s ease;
+
+    color: rgba(255,255,255,0.9);
+    text-shadow: 0 2px 24px rgba(0,0,0,0.65);
+}
+
+#weatherWidget.visible {
+    opacity: 1;
+}
+
+#weatherWidget.dark-text {
+    color: rgba(0,0,0,0.86);
+    text-shadow: 0 2px 24px rgba(255,255,255,0.78);
+}
+
+#weatherPrimary {
+    font-size: 1.75rem;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+}
+
+#weatherLine {
+    margin-top: 6px;
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: currentColor;
+    opacity: 0.78;
+}
+</style>
+</head>
+
+<body>
+
+<div id="backgroundA" class="background"></div>
+<div id="backgroundB" class="background"></div>
+<div id="scrim"></div>
+
+<div id="greeting"></div>
+
+<div id="clock"></div>
+<div id="date"></div>
+
+<div id="widgetArea">
+    Systems nominal
+</div>
+
+<div id="weatherWidget">
+    <div id="weatherPrimary">🌡️ Weather unavailable</div>
+    <div id="weatherLine">Weather data is being annoying.</div>
+</div>
+
+<script>
+let dashboardMode = false;
+let backgroundReady = false;
+let introComplete = false;
+let displayMode = "active";
+let lastMotionMs = Date.now();
+let motionPollTimer = null;
+let weatherPollTimer = null;
+let overrideEnabled = false;
+let forcedMode = null;
+let settings = {
+    photo_cycle_sec: 90,
+    blur_switch_ms: 4000,
+    widget_fade_ms: 6200,
+    brightness_threshold: 120,
+    active_timeout_sec: 30,
+    sleep_timeout_sec: 120,
+    motion_poll_ms: 1000
+};
+
+const widgetLines = [
+    "Systems nominal",
+    "Room detected",
+    "Standing by",
+    "Dashboard awake",
+    "All quiet",
+    "Vibes online",
+    "Motion confirmed",
+    "Welcome sequence complete"
+];
+
+function pickWidgetLine() {
+    document.getElementById("widgetArea").textContent =
+        widgetLines[Math.floor(Math.random() * widgetLines.length)];
+}
+
+async function loadSettings() {
+    try {
+        const response = await fetch('/settings?t=' + Date.now());
+        settings = {
+            ...settings,
+            ...(await response.json())
+        };
+    } catch (err) {
+        console.warn("Using default settings", err);
+    }
+}
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("clock").innerHTML =
+        now.toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+
+    document.getElementById("date").innerHTML =
+        now.toLocaleDateString([], {
+            weekday: "long",
+            month: "long",
+            day: "numeric"
+        });
+}
+function updateWeatherTextColorForImage(url) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = 48;
+        canvas.height = 24;
+
+        ctx.drawImage(
+            img,
+            0,
+            img.height * 0.65,
+            img.width * 0.35,
+            img.height * 0.35,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        let total = 0;
+        let count = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            total += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            count++;
+        }
+
+        const avg = total / count;
+
+        document
+            .getElementById("weatherWidget")
+            .classList.toggle("dark-text", avg > settings.brightness_threshold);
+    };
+
+    img.src = url;
+}
+let lastGreetingIndex = -1;
+
+function pickRandomGreeting() {
+    let index;
+
+    do {
+        index = Math.floor(Math.random() * greetings.length);
+    } while (
+        greetings.length > 1 &&
+        index === lastGreetingIndex
+    );
+
+    lastGreetingIndex = index;
+
+    document.getElementById("greeting").textContent =
+        greetings[index];
+}
+function updateTextColorForImage(url) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = 64;
+        canvas.height = 12;
+
+        ctx.drawImage(
+            img,
+            0, 0,
+            img.width, img.height * 0.25,
+            0, 0,
+            canvas.width, canvas.height
+        );
+
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        let total = 0;
+        let count = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            total += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            count++;
+        }
+
+        const avg = total / count;
+
+        if (backgroundReady) {
+            document.body.classList.toggle("light-ui", avg > settings.brightness_threshold);
+        }
+    };
+
+    img.src = url;
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+function renderWeather(weather) {
+    const temperature = weather.temperature_c;
+    const primary = temperature === null || temperature === undefined
+        ? `${weather.icon || "🌡️"} ${weather.condition || "Weather unavailable"}`
+        : `${weather.icon || "🌡️"} ${temperature}°C, ${weather.condition || "Weather"}`;
+
+    document.getElementById("weatherPrimary").textContent = primary;
+    document.getElementById("weatherLine").textContent = weather.line || "";
+}
+
+async function pollWeather() {
+    try {
+        const response = await fetch('/weather?t=' + Date.now());
+        renderWeather(await response.json());
+    } catch (err) {
+        renderWeather({
+            temperature_c: null,
+            condition: "Weather unavailable",
+            icon: "🌡️",
+            line: "Weather data is being annoying."
+        });
+    }
+}
+
+function startWeatherPolling() {
+    if (weatherPollTimer) {
+        clearInterval(weatherPollTimer);
+    }
+
+    pollWeather();
+    weatherPollTimer = setInterval(pollWeather, 60000);
+}
+
+const bgA = document.getElementById("backgroundA");
+const bgB = document.getElementById("backgroundB");
+
+const greetings = [
+    "Hello, Shashank",
+    "Welcome back",
+    "Good to see you",
+    "Hey, Shashank"
+];
+
+pickRandomGreeting();
+
+let activeBg = bgA;
+let inactiveBg = bgB;
+
+let introTimers = [];
+
+let photos = [];
+let currentIndex = 0;
+
+async function loadPhotos() {
+    await loadSettings();
+
+    const response = await fetch('/config/images.json?t=' + Date.now());
+    photos = await response.json();
+
+    if (!photos.length) {
+        console.error("No photos found");
+        startIntro();
+        return;
+    }
+
+    currentIndex = Math.floor(Math.random() * photos.length);
+
+    prepareWallpaper(photos[currentIndex].clear);
+
+    startIntro();
+
+    setInterval(() => {
+        nextWallpaper();
+    }, settings.photo_cycle_sec * 1000);
+}
+
+function wallpaperCss(url) {
+    return `url('${url}')`;
+}
+
+function prepareWallpaper(url) {
+    activeBg.style.backgroundImage = wallpaperCss(url);
+    updateTextColorForImage(url);
+    updateWeatherTextColorForImage(url);
+}
+
+function setWallpaper(url, instant = false, colorSampleUrl = url) {
+    if (displayMode === "sleep") {
+        activeBg.style.backgroundImage = wallpaperCss(url);
+        updateTextColorForImage(colorSampleUrl);
+        updateWeatherTextColorForImage(colorSampleUrl);
+        return;
+    }
+
+    const preload = new Image();
+
+    preload.onload = () => {
+        inactiveBg.style.backgroundImage = wallpaperCss(url);
+        updateTextColorForImage(colorSampleUrl);
+
+        requestAnimationFrame(() => {
+            inactiveBg.classList.add("visible");
+
+            if (!instant) {
+                activeBg.classList.remove("visible");
+            }
+
+            [activeBg, inactiveBg] = [inactiveBg, activeBg];
+        });
+    };
+
+    preload.src = url;
+}
+
+function switchCurrentPhotoToBlurred() {
+    if (!photos.length) return;
+
+    dashboardMode = true;
+    displayMode = "active";
+    setWallpaper(photos[currentIndex].blurred, false, photos[currentIndex].clear);
+}
+
+function resetIntroElements() {
+    introTimers.forEach(clearTimeout);
+    introTimers = [];
+
+    introComplete = false;
+
+    const greeting = document.getElementById("greeting");
+
+    greeting.classList.add("no-transition");
+    greeting.classList.remove("visible", "docked");
+
+    pickRandomGreeting();
+
+    document.body.classList.remove("light-ui");
+
+    document.getElementById("clock").classList.remove("visible");
+    document.getElementById("date").classList.remove("visible");
+    document.getElementById("widgetArea").classList.remove("visible");
+    document.getElementById("weatherWidget").classList.remove("visible");
+    
+    backgroundReady = false;
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            greeting.classList.remove("no-transition");
+        });
+    });
+}
+
+function switchCurrentPhotoToClear() {
+    if (!photos.length) return;
+
+    dashboardMode = false;
+    displayMode = "wallpaper";
+    setWallpaper(photos[currentIndex].clear);
+}
+
+function nextWallpaper() {
+    currentIndex++;
+
+    if (currentIndex >= photos.length) {
+        currentIndex = 0;
+    }
+
+    const useBlurred = displayMode === "active";
+    dashboardMode = useBlurred;
+
+    const nextUrl = useBlurred
+        ? photos[currentIndex].blurred
+        : photos[currentIndex].clear;
+
+    setWallpaper(nextUrl, false, photos[currentIndex].clear);
+}
+
+loadPhotos();
+
+function showCoreUi(showWidgets) {
+    document
+        .getElementById("greeting")
+        .classList.add("visible", "docked");
+
+    document
+        .getElementById("clock")
+        .classList.add("visible");
+
+    document
+        .getElementById("date")
+        .classList.add("visible");
+
+    document
+        .getElementById("widgetArea")
+        .classList.toggle("visible", showWidgets);
+
+    document
+        .getElementById("weatherWidget")
+        .classList.add("visible");
+}
+
+function applyDisplayMode(nextMode) {
+    if (!introComplete || displayMode === nextMode) return;
+
+    const previousMode = displayMode;
+
+    displayMode = nextMode;
+    document.body.classList.toggle("sleep-mode", nextMode === "sleep");
+
+    if (nextMode === "active") {
+        if (previousMode === "sleep") {
+            resetIntroElements();
+            document.body.classList.remove("sleep-mode");
+            startIntro();
+        } else {
+            document.body.classList.remove("sleep-mode");
+            showCoreUi(true);
+            switchCurrentPhotoToBlurred();
+        }
+        return;
+    }
+
+    if (nextMode === "wallpaper") {
+        showCoreUi(false);
+        switchCurrentPhotoToClear();
+        return;
+    }
+
+    bgA.classList.remove("visible");
+    bgB.classList.remove("visible");
+
+    document
+        .getElementById("greeting")
+        .classList.remove("visible");
+
+    document
+        .getElementById("clock")
+        .classList.remove("visible");
+
+    document
+        .getElementById("date")
+        .classList.remove("visible");
+
+    document
+        .getElementById("widgetArea")
+        .classList.remove("visible");
+
+    document
+        .getElementById("weatherWidget")
+        .classList.remove("visible");
+}
+
+function applyForcedMode(mode) {
+    if (!introComplete || displayMode === mode) return;
+
+    applyDisplayMode(mode);
+}
+
+async function pollOverride() {
+    try {
+        const response = await fetch('/override?t=' + Date.now());
+        const override = await response.json();
+
+        overrideEnabled = !!override.enabled;
+        forcedMode = overrideEnabled ? override.mode : null;
+
+        if (overrideEnabled && forcedMode) {
+            applyForcedMode(forcedMode);
+            return true;
+        }
+    } catch (err) {
+        console.warn("Override polling failed", err);
+        overrideEnabled = false;
+        forcedMode = null;
+    }
+
+    return false;
+}
+
+async function pollMotion() {
+    if (await pollOverride()) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/motion?t=' + Date.now());
+        const motion = await response.json();
+
+        if (motion.motion) {
+            lastMotionMs = motion.last_seen
+                ? motion.last_seen * 1000
+                : Date.now();
+            applyDisplayMode("active");
+            return;
+        }
+    } catch (err) {
+        console.warn("Motion polling failed", err);
+    }
+
+    const idleMs = Date.now() - lastMotionMs;
+
+    if (idleMs >= settings.sleep_timeout_sec * 1000) {
+        applyDisplayMode("sleep");
+    } else if (idleMs >= settings.active_timeout_sec * 1000) {
+        applyDisplayMode("wallpaper");
+    }
+}
+
+function startMotionPolling() {
+    if (motionPollTimer) {
+        clearInterval(motionPollTimer);
+    }
+
+    pollMotion();
+    motionPollTimer = setInterval(pollMotion, settings.motion_poll_ms);
+}
+
+function startIntro() {
+    introTimers.forEach(clearTimeout);
+    introTimers = [];
+
+    document.body.classList.remove("sleep-mode");
+    displayMode = "active";
+
+    introTimers.push(setTimeout(() => {
+        document
+            .getElementById("greeting")
+            .classList.add("visible");
+    }, 500));
+
+    introTimers.push(setTimeout(() => {
+        document
+            .getElementById("greeting")
+            .classList.add("docked");
+    }, 2200));
+
+    introTimers.push(setTimeout(() => {
+        activeBg.classList.add("visible");
+    }, 2300));
+
+    introTimers.push(setTimeout(() => {
+        backgroundReady = true;
+        updateTextColorForImage(photos[currentIndex].clear);
+
+        document
+            .getElementById("clock")
+            .classList.add("visible");
+
+        document
+            .getElementById("date")
+            .classList.add("visible");
+    }, 3600));
+
+    introTimers.push(setTimeout(() => {
+        switchCurrentPhotoToBlurred();
+    }, settings.blur_switch_ms));
+
+    introTimers.push(setTimeout(() => {
+    pickWidgetLine();
+
+    document
+        .getElementById("widgetArea")
+        .classList.add("visible");
+
+    document
+        .getElementById("weatherWidget")
+        .classList.add("visible");
+
+    introComplete = true;
+    displayMode = "active";
+    dashboardMode = true;
+    lastMotionMs = Date.now();
+    startMotionPolling();
+}, settings.widget_fade_ms));
+
+    introTimers.push(setTimeout(() => {
+        document
+            .getElementById("widgetArea")
+            .classList.add("visible");
+
+        document
+            .getElementById("weatherWidget")
+            .classList.add("visible");
+
+        introComplete = true;
+        displayMode = "active";
+        dashboardMode = true;
+        lastMotionMs = Date.now();
+        startWeatherPolling();
+        startMotionPolling();
+    }, settings.widget_fade_ms));
+}
+</script>
+
+</body>
+</html>

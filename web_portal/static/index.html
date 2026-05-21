@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ambient Dashboard</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+            background: #111;
+            color: white;
+        }
+
+        h1, h2 { margin-bottom: 16px; }
+
+        #dropzone {
+            border: 2px dashed #666;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            transition: 0.2s ease;
+            background: #1a1a1a;
+        }
+
+        #dropzone:hover { border-color: #999; }
+
+        .card {
+            background: #1b1b1b;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .photo-card {
+            background: #222;
+            border-radius: 12px;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        img {
+            width: 100%;
+            border-radius: 8px;
+            display: block;
+        }
+
+        button {
+            margin-top: 10px;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #cc4444;
+            color: white;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .save-btn { background: #3d7eff; }
+
+        .override-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        .override-buttons button {
+            margin-top: 0;
+        }
+
+        .active-btn { background: #2eaf5d; }
+        .wallpaper-btn { background: #3d7eff; }
+        .sleep-btn { background: #555; }
+
+        label {
+            display: block;
+            margin: 16px 0;
+            color: rgba(255,255,255,0.8);
+        }
+
+        input {
+            width: 100%;
+            margin-top: 8px;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background: #111;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .settings-grid, .motion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .status-value {
+            color: rgba(255,255,255,0.8);
+            font-family: monospace;
+        }
+
+        .motion-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #555;
+        }
+
+        .motion-pill.active {
+            background: #2eaf5d;
+        }
+
+        .weather-current {
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+        }
+
+        .weather-line {
+            color: rgba(255,255,255,0.78);
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Ambient Dashboard</h1>
+
+<div class="card">
+    <div id="dropzone">Drag & Drop Photos Here</div>
+</div>
+
+<div class="card">
+    <h2>Motion Status</h2>
+
+    <div class="status-row">
+        <span>Motion</span>
+        <span class="status-value">
+            <span id="motion_state" class="motion-pill">unknown</span>
+        </span>
+    </div>
+
+    <div class="status-row">
+        <span>Motion score</span>
+        <span id="motion_score" class="status-value">-</span>
+    </div>
+
+    <div class="status-row">
+        <span>Last seen</span>
+        <span id="motion_last_seen" class="status-value">-</span>
+    </div>
+
+    <div class="status-row">
+        <span>Updated</span>
+        <span id="motion_updated_at" class="status-value">-</span>
+    </div>
+
+    <div class="status-row">
+        <span>Error</span>
+        <span id="motion_error" class="status-value">none</span>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Weather Status</h2>
+
+    <div id="weather_current" class="weather-current">
+        🌡️ Weather unavailable
+    </div>
+
+    <div id="weather_line" class="weather-line">
+        Weather data is being annoying.
+    </div>
+
+    <div class="status-row">
+        <span>Updated</span>
+        <span id="weather_updated_at" class="status-value">-</span>
+    </div>
+
+    <div class="status-row">
+        <span>Error</span>
+        <span id="weather_error" class="status-value">none</span>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Display Override</h2>
+
+    <div class="status-row">
+        <span>Current override</span>
+        <span id="override_state" class="status-value">loading</span>
+    </div>
+
+    <div class="status-row">
+        <span>Updated</span>
+        <span id="override_updated_at" class="status-value">-</span>
+    </div>
+
+    <div class="override-buttons">
+        <button class="active-btn" onclick="setOverride(true, 'active')">
+            Force Active
+        </button>
+
+        <button class="wallpaper-btn" onclick="setOverride(true, 'wallpaper')">
+            Force Wallpaper
+        </button>
+
+        <button class="sleep-btn" onclick="setOverride(true, 'sleep')">
+            Force Sleep
+        </button>
+
+        <button onclick="setOverride(false)">
+            Clear Override
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Settings</h2>
+
+    <div class="settings-grid">
+        <label>
+            Photo cycle (sec)
+            <input id="photo_cycle_sec" type="number">
+        </label>
+
+        <label>
+            Blur switch (ms)
+            <input id="blur_switch_ms" type="number">
+        </label>
+
+        <label>
+            Widget fade (ms)
+            <input id="widget_fade_ms" type="number">
+        </label>
+
+        <label>
+            Brightness threshold
+            <input id="brightness_threshold" type="number">
+        </label>
+    </div>
+
+    <h2>Motion Settings</h2>
+
+    <div class="motion-grid">
+        <label>
+            Active to wallpaper timeout (sec)
+            <input id="active_timeout_sec" type="number">
+        </label>
+
+        <label>
+            Wallpaper to sleep timeout (sec)
+            <input id="sleep_timeout_sec" type="number">
+        </label>
+
+        <label>
+            Motion poll interval (ms)
+            <input id="motion_poll_ms" type="number">
+        </label>
+        <label>
+            Motion pixel threshold
+            <input id="motion_threshold" type="number">
+        </label>
+
+        <label>
+            Minimum contour area
+            <input id="min_contour_area" type="number">
+        </label>
+
+        <label>
+            Motion write Hz
+            <input id="motion_write_hz" type="number">
+        </label>
+    </div>
+
+    <button class="save-btn" onclick="saveSettings()">
+        Save Settings
+    </button>
+</div>
+
+<div class="card">
+    <h2>Gallery</h2>
+    <div class="gallery" id="gallery"></div>
+</div>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+
+function setStatus(text) {
+    dropzone.textContent = text;
+}
+
+function formatTimestamp(seconds) {
+    if (!seconds) return '-';
+
+    const date = new Date(seconds * 1000);
+    return date.toLocaleTimeString();
+}
+
+async function refreshMotionStatus() {
+    try {
+        const motion = await fetch('/motion?t=' + Date.now())
+            .then(r => r.json());
+
+        const pill = document.getElementById('motion_state');
+        pill.textContent = motion.motion ? 'motion' : 'idle';
+        pill.classList.toggle('active', !!motion.motion);
+
+        document.getElementById('motion_score').textContent =
+            Number(motion.motion_score || 0).toFixed(1);
+
+        document.getElementById('motion_last_seen').textContent =
+            formatTimestamp(motion.last_seen);
+
+        document.getElementById('motion_updated_at').textContent =
+            formatTimestamp(motion.updated_at);
+
+        document.getElementById('motion_error').textContent =
+            motion.error || 'none';
+    } catch (err) {
+        document.getElementById('motion_state').textContent = 'error';
+        document.getElementById('motion_error').textContent = String(err);
+    }
+}
+
+async function refreshOverrideStatus() {
+    try {
+        const override = await fetch('/override?t=' + Date.now())
+            .then(r => r.json());
+
+        document.getElementById('override_state').textContent =
+            override.enabled ? `forced ${override.mode}` : 'normal motion control';
+
+        document.getElementById('override_updated_at').textContent =
+            formatTimestamp(override.updated_at);
+    } catch (err) {
+        document.getElementById('override_state').textContent = 'error';
+        document.getElementById('override_updated_at').textContent = String(err);
+    }
+}
+
+async function refreshWeatherStatus() {
+    try {
+        const weather = await fetch('/weather?t=' + Date.now())
+            .then(r => r.json());
+
+        const temperature = weather.temperature_c;
+        document.getElementById('weather_current').textContent =
+            temperature === null || temperature === undefined
+                ? `${weather.icon || '🌡️'} ${weather.condition || 'Weather unavailable'}`
+                : `${weather.icon || '🌡️'} ${temperature}°C, ${weather.condition || 'Weather'}`;
+
+        document.getElementById('weather_line').textContent =
+            weather.line || '';
+
+        document.getElementById('weather_updated_at').textContent =
+            formatTimestamp(weather.updated_at);
+
+        document.getElementById('weather_error').textContent =
+            weather.error || 'none';
+    } catch (err) {
+        document.getElementById('weather_current').textContent =
+            '🌡️ Weather unavailable';
+        document.getElementById('weather_line').textContent =
+            'Weather data is being annoying.';
+        document.getElementById('weather_error').textContent = String(err);
+    }
+}
+
+async function setOverride(enabled, mode = null) {
+    const body = enabled
+        ? { enabled: true, mode }
+        : { enabled: false };
+
+    await fetch('/override', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+
+    await refreshOverrideStatus();
+}
+
+async function refreshGallery() {
+    const images = await fetch('/images?t=' + Date.now())
+        .then(r => r.json());
+
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '';
+
+    for (const img of images) {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+
+        card.innerHTML = `
+            <img src="${img.clear}?t=${Date.now()}">
+            <button onclick="deleteImage('${img.id}')">
+                Delete
+            </button>
+        `;
+
+        gallery.appendChild(card);
+    }
+}
+
+async function deleteImage(id) {
+    await fetch(`/images/${id}`, { method: 'DELETE' });
+
+    await refreshGallery();
+
+    setStatus('Deleted image');
+    setTimeout(() => setStatus('Drag & Drop Photos Here'), 1500);
+}
+
+async function loadSettings() {
+    const settings = await fetch('/settings?t=' + Date.now())
+        .then(r => r.json());
+
+    for (const [key, value] of Object.entries(settings)) {
+        const input = document.getElementById(key);
+        if (input) input.value = value;
+    }
+}
+
+async function saveSettings() {
+    const settings = {
+        photo_cycle_sec: Number(document.getElementById('photo_cycle_sec').value),
+        blur_switch_ms: Number(document.getElementById('blur_switch_ms').value),
+        widget_fade_ms: Number(document.getElementById('widget_fade_ms').value),
+        brightness_threshold: Number(document.getElementById('brightness_threshold').value),
+        active_timeout_sec: Number(document.getElementById('active_timeout_sec').value),
+        sleep_timeout_sec: Number(document.getElementById('sleep_timeout_sec').value),
+        motion_poll_ms: Number(document.getElementById('motion_poll_ms').value),
+        motion_threshold: Number(document.getElementById('motion_threshold').value),
+        min_contour_area: Number(document.getElementById('min_contour_area').value),
+        motion_write_hz: Number(document.getElementById('motion_write_hz').value)
+    };
+
+    await fetch('/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings)
+    });
+
+    setStatus('Settings saved ✅');
+    setTimeout(() => setStatus('Drag & Drop Photos Here'), 2000);
+}
+
+dropzone.addEventListener('dragover', e => {
+    e.preventDefault();
+    setStatus('Drop itttt');
+});
+
+dropzone.addEventListener('dragleave', e => {
+    e.preventDefault();
+    setStatus('Drag & Drop Photos Here');
+});
+
+dropzone.addEventListener('drop', async e => {
+    e.preventDefault();
+
+    const files = [...e.dataTransfer.files];
+    if (!files.length) return;
+
+    setStatus(`Uploading ${files.length} image(s)...`);
+
+    let uploaded = 0;
+
+    for (const file of files) {
+        const form = new FormData();
+        form.append('file', file);
+
+        const res = await fetch('/upload', {
+            method: 'POST',
+            body: form
+        });
+
+        if (res.ok) uploaded++;
+    }
+
+    await refreshGallery();
+
+    setStatus(`Uploaded ${uploaded}/${files.length} image(s) ✅`);
+    setTimeout(() => setStatus('Drag & Drop Photos Here'), 2000);
+});
+
+refreshGallery();
+loadSettings();
+refreshMotionStatus();
+refreshOverrideStatus();
+refreshWeatherStatus();
+setInterval(refreshMotionStatus, 1000);
+setInterval(refreshOverrideStatus, 1000);
+setInterval(refreshWeatherStatus, 60000);
+</script>
+
+</body>
+</html>

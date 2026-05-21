@@ -1,0 +1,12 @@
+{
+  "photo_cycle_sec": 90,
+  "blur_switch_ms": 4000,
+  "widget_fade_ms": 6200,
+  "brightness_threshold": 120,
+  "active_timeout_sec": 15,
+  "sleep_timeout_sec": 30,
+  "motion_poll_ms": 1000,
+  "motion_threshold": 25,
+  "min_contour_area": 3000,
+  "motion_write_hz": 5
+}

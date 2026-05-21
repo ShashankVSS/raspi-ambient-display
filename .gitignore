@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# Runtime/generated data
+processed/
+uploads/
+config/motion.json
+config/weather.json
+
+# Optional generated config
+# uncomment if you don't want machine-specific settings
+# config/images.json
+# config/settings.json
+
+# macOS
+.DS_Store
+config/override.json

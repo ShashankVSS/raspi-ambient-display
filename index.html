@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+#greeting,
+#clock,
+#date {
+    text-shadow: 0 2px 24px rgba(0,0,0,0.65);
+}
+
+body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+
+    font-family: 'Inter', sans-serif;
+
+    color: white;
+    background: black;
+}
+
+.background {
+    position: fixed;
+    inset: 0;
+
+    background-size: cover;
+    background-position: center;
+
+    opacity: 0;
+
+    transition: opacity 2.8s ease-in-out;
+}
+
+.background.visible {
+    opacity: 1;
+}
+
+#greeting {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+
+    transform:
+        translate3d(-50%, -50%, 0)
+        scale(1);
+
+    transform-origin: center;
+
+    font-size: 5rem;
+    font-weight: 300;
+    letter-spacing: -0.07em;
+
+    opacity: 0;
+
+    will-change: transform, opacity;
+    contain: paint;
+    isolation: isolate;
+
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+
+    transition:
+        opacity 1.2s ease,
+        transform 6.5s cubic-bezier(.16,1,.3,1);
+
+    text-shadow:
+        0 4px 16px rgba(0,0,0,0.35);
+}
+
+#greeting.visible {
+    opacity: 1;
+}
+
+#greeting.docked {
+    transform-origin: left top;
+    transform:
+        translate3d(
+            calc(-50vw + 20px),
+            calc(-50vh + 47px),
+            0
+        )
+        scale(0.34);
+}
+
+#clock {
+    position: fixed;
+    right: 48px;
+    top: 38px;
+
+    font-size: 3.8rem;
+    font-weight: 300;
+    letter-spacing: -0.06em;
+
+    opacity: 0;
+
+    transition: opacity 1.5s ease;
+
+    text-shadow:
+        0 8px 30px rgba(0,0,0,0.45);
+}
+
+#clock.visible {
+    opacity: 1;
+}
+
+#date {
+    position: fixed;
+    right: 52px;
+    top: 104px;
+
+    font-size: 1rem;
+    font-weight: 400;
+    opacity: 0;
+
+    letter-spacing: -0.02em;
+
+    text-align: right;
+
+    transition: opacity 1.5s ease;
+
+    color: rgba(255,255,255,0.72);
+}
+
+#date.visible {
+    opacity: 0.8;
+}
+
+#widgetArea {
+    position: fixed;
+
+    left: 50%;
+    top: 54%;
+
+    transform: translate(-50%, -50%);
+
+    opacity: 0;
+
+    transition: opacity 1.8s ease;
+
+    text-align: center;
+
+    font-size: 1.2rem;
+    font-weight: 400;
+
+    letter-spacing: -0.02em;
+
+    color: rgba(255,255,255,0.88);
+}
+
+#widgetArea.visible {
+    opacity: 0.9;
+}
+</style>
+</head>
+
+<body>
+
+<div id="backgroundA" class="background"></div>
+<div id="backgroundB" class="background"></div>
+
+<div id="greeting"></div>
+
+<div id="clock"></div>
+<div id="date"></div>
+
+<div id="widgetArea">
+    Ambient Display Online
+</div>
+
+<script>
+function updateClock() {
+    const now = new Date();
+
+    document.getElementById("clock").innerHTML =
+        now.toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+
+    document.getElementById("date").innerHTML =
+        now.toLocaleDateString([], {
+            weekday: "long",
+            month: "long",
+            day: "numeric"
+        });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+const bgA = document.getElementById("backgroundA");
+const bgB = document.getElementById("backgroundB");
+
+const greetings = [
+    "Hello, Shashank",
+    "Welcome back",
+    "Good to see you",
+    "Hey, Shashank"
+];
+
+document.getElementById("greeting").textContent =
+    greetings[Math.floor(Math.random() * greetings.length)];
+
+let activeBg = bgA;
+let inactiveBg = bgB;
+
+let photos = [];
+let currentIndex = 0;
+
+async function loadPhotos() {
+    const response = await fetch('/config/images.json');
+    photos = await response.json();
+
+    if (!photos.length) {
+        console.error("No photos found");
+        startIntro();
+        return;
+    }
+
+    currentIndex = Math.floor(Math.random() * photos.length);
+
+    prepareWallpaper(photos[currentIndex].clear);
+
+    startIntro();
+
+    setInterval(() => {
+        nextWallpaper();
+    }, 90000);
+}
+
+function wallpaperCss(url, darken = true) {
+    const overlay = darken
+        ? "linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)),"
+        : "";
+
+    return `${overlay} url('${url}')`;
+}
+
+function prepareWallpaper(url) {
+    activeBg.style.backgroundImage = wallpaperCss(url);
+}
+
+function setWallpaper(url, instant = false) {
+    const preload = new Image();
+
+    preload.onload = () => {
+        inactiveBg.style.backgroundImage = wallpaperCss(url);
+
+        requestAnimationFrame(() => {
+            inactiveBg.classList.add("visible");
+
+            if (!instant) {
+                activeBg.classList.remove("visible");
+            }
+
+            [activeBg, inactiveBg] = [inactiveBg, activeBg];
+        });
+    };
+
+    preload.src = url;
+}
+
+function switchCurrentPhotoToBlurred() {
+    if (!photos.length) return;
+
+    setWallpaper(photos[currentIndex].blurred);
+}
+
+function switchCurrentPhotoToClear() {
+    if (!photos.length) return;
+
+    setWallpaper(photos[currentIndex].clear);
+}
+
+function nextWallpaper() {
+    currentIndex++;
+
+    if (currentIndex >= photos.length) {
+        currentIndex = 0;
+    }
+
+    setWallpaper(photos[currentIndex].clear);
+}
+
+loadPhotos();
+
+function startIntro() {
+
+    setTimeout(() => {
+        document
+            .getElementById("greeting")
+            .classList.add("visible");
+    }, 500);
+
+    setTimeout(() => {
+        document
+            .getElementById("greeting")
+            .classList.add("docked");
+    }, 2200);
+
+    setTimeout(() => {
+        activeBg.classList.add("visible");
+    }, 2800);
+
+    setTimeout(() => {
+        document
+            .getElementById("clock")
+            .classList.add("visible");
+
+        document
+            .getElementById("date")
+            .classList.add("visible");
+    }, 3600);
+
+    setTimeout(() => {
+        switchCurrentPhotoToBlurred();
+    }, 5200);
+
+    setTimeout(() => {
+        document
+            .getElementById("widgetArea")
+            .classList.add("visible");
+    }, 6200);
+}
+</script>
+
+</body>
+</html>
